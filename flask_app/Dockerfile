@@ -1,21 +1,23 @@
-FROM python:3.10-slim
+FROM python:3.12-slim
 
-# Buat direktori kerja di dalam container
+# Set working directory
 WORKDIR /app
 
-# Salin semua folder penting dari luar (parent directory)
-COPY .. /app
+# Copy requirements & install
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Install library yang dibutuhkan
-RUN pip install flask pandas numpy
+# Copy semua isi folder flask_app (app.py, templates)
+COPY . .
 
-# Buka port Flask
+# Set environment Flask
+ENV FLASK_APP=app.py
+ENV FLASK_RUN_HOST=0.0.0.0
+ENV FLASK_RUN_PORT=5000
+
 EXPOSE 5000
 
-# Jalankan aplikasi
-CMD ["python3", "flask_app/app.py"]
-
-
+CMD ["flask", "run"]
 
 
 
