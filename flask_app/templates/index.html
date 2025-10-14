@@ -53,38 +53,69 @@
   </form>
 
   {% if prediksi is not none %}
-    <p><strong>Hasil Prediksi:</strong> {{ prediksi }} °C</p>
+    <p><strong>Hasil Prediksi:</strong> {{ "%.1f"|format(prediksi) }} °C</p>
   {% endif %}
 
   {% if waktu and suhu %}
     <canvas id="suhuChart" width="400" height="200"></canvas>
     <script>
       const ctx = document.getElementById('suhuChart');
-      const suhuChart = new Chart(ctx, {
-        type: 'bar',
+
+      // Data aktual
+      const waktu = {{ waktu|tojson }};
+      const suhu = {{ suhu|tojson }};
+      const b0 = {{ intercept }};  // dari model regresi
+      const b1 = {{ slope }};      // dari model regresi
+
+      // Data scatter (aktual)
+      const dataPoints = waktu.map((w, i) => ({ x: w, y: suhu[i] }));
+
+      // Titik garis regresi (2 titik ekstrem biar lurus)
+      const xMin = Math.min(...waktu);
+      const xMax = Math.max(...waktu);
+      const regressionLine = [
+        { x: xMin, y: b0 + b1 * xMin },
+        { x: xMax, y: b0 + b1 * xMax }
+      ];
+
+      new Chart(ctx, {
+        type: 'scatter',
         data: {
-          labels: {{ waktu|tojson }},
-          datasets: [{
-            label: 'Prediksi Suhu (°C)',
-            data: {{ suhu|tojson }},
-            borderWidth: 1,
-            backgroundColor: 'rgba(54, 162, 235, 0.5)',
-            borderColor: 'rgba(54, 162, 235, 1)'
-          }]
+          datasets: [
+            {
+              label: 'Data Aktual Suhu',
+              data: dataPoints,
+              backgroundColor: 'rgba(54, 162, 235, 0.8)',
+              pointRadius: 5
+            },
+            {
+              label: 'Garis Regresi Linear',
+              type: 'line',
+              data: regressionLine,
+              borderColor: 'rgba(255, 99, 132, 1)',
+              borderWidth: 2,
+              fill: false,
+              tension: 0
+            }
+          ]
         },
         options: {
           scales: {
-            y: {
-              beginAtZero: false,
-              title: {
-                display: true,
-                text: 'Suhu (°C)'
-              }
-            },
             x: {
-              title: {
-                display: true,
-                text: 'Waktu (Jam)'
+              title: { display: true, text: 'Waktu (Jam)' },
+              beginAtZero: true
+            },
+            y: {
+              title: { display: true, text: 'Suhu (°C)' },
+              beginAtZero: false
+            }
+          },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return `Jam: ${context.parsed.x}, Suhu: ${context.parsed.y.toFixed(1)} °C`;
+                }
               }
             }
           }
@@ -94,5 +125,4 @@
   {% endif %}
 </body>
 </html>
-
 
