@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prediksi Suhu Berdasarkan Waktu</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f6f8fa;
+      padding: 40px;
+      text-align: center;
+    }
+    h2 {
+      color: #333;
+    }
+    form {
+      margin-bottom: 20px;
+    }
+    input[type="number"] {
+      padding: 8px;
+      font-size: 14px;
+      margin-right: 10px;
+    }
+    button {
+      padding: 8px 14px;
+      background-color: #007bff;
+      border: none;
+      color: white;
+      font-size: 14px;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    canvas {
+      margin-top: 30px;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+  <h2>Prediksi Suhu Berdasarkan Waktu</h2>
+
+  <form method="POST">
+    <label for="jam">Masukkan jam (0-23):</label>
+    <input type="number" id="jam" name="jam" min="0" max="23" required>
+    <button type="submit">Prediksi Suhu</button>
+  </form>
+
+  {% if prediksi is not none %}
+    <p><strong>Hasil Prediksi:</strong> {{ "%.1f"|format(prediksi) }} °C</p>
+  {% endif %}
+
+  {% if waktu and suhu %}
+    <canvas id="suhuChart" width="400" height="200"></canvas>
+    <script>
+      const ctx = document.getElementById('suhuChart');
+
+      // Data aktual
+      const waktu = {{ waktu|tojson }};
+      const suhu = {{ suhu|tojson }};
+      const b0 = {{ intercept }};  // dari model regresi
+      const b1 = {{ slope }};      // dari model regresi
+
+      // Data scatter (aktual)
+      const dataPoints = waktu.map((w, i) => ({ x: w, y: suhu[i] }));
+
+      // Titik garis regresi (2 titik ekstrem biar lurus)
+      const xMin = Math.min(...waktu);
+      const xMax = Math.max(...waktu);
+      const regressionLine = [
+        { x: xMin, y: b0 + b1 * xMin },
+        { x: xMax, y: b0 + b1 * xMax }
+      ];
+
+      new Chart(ctx, {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: 'Data Aktual Suhu',
+              data: dataPoints,
+              backgroundColor: 'rgba(54, 162, 235, 0.8)',
+              pointRadius: 5
+            },
+            {
+              label: 'Garis Regresi Linear',
+              type: 'line',
+              data: regressionLine,
+              borderColor: 'rgba(255, 99, 132, 1)',
+              borderWidth: 2,
+              fill: false,
+              tension: 0
+            }
+          ]
+        },
+        options: {
+          scales: {
+            x: {
+              title: { display: true, text: 'Waktu (Jam)' },
+              beginAtZero: true
+            },
+            y: {
+              title: { display: true, text: 'Suhu (°C)' },
+              beginAtZero: false
+            }
+          },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return `Jam: ${context.parsed.x}, Suhu: ${context.parsed.y.toFixed(1)} °C`;
+                }
+              }
+            }
+          }
+        }
+      });
+    </script>
+  {% endif %}
+</body>
+</html>
+
